@@ -1,0 +1,84 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Moq;
+using UCEMS.Core.DTOs;
+using UCEMS.Core.Services.Interfaces;
+using UCEMS.Web.Controllers;
+using UCEMS.Web.ViewModels;
+
+namespace UCEMS.Tests.UnitTests;
+
+/// <summary>
+/// <see cref="EnrollmentsController"/> with all services mocked and a fake signed-in student.
+/// </summary>
+public class EnrollmentsControllerMoqTests
+{
+    private const string SignedInStudentId = "student-A";
+
+    private readonly Mock<IEnrollmentService> _enrollments = new();
+    private readonly EnrollmentsController _controller;
+
+    public EnrollmentsControllerMoqTests()
+    {
+        _controller = new EnrollmentsController(_enrollments.Object, Mock.Of<ICourseCatalogService>(), Mock.Of<IEnrollmentEligibilityService>());
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, SignedInStudentId)], "Test"))
+        };
+        _controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        _controller.TempData = new TempDataDictionary(httpContext, Mock.Of<ITempDataProvider>());
+    }
+
+    [Fact(DisplayName = "Moq T03: withdraw always acts as the signed-in student")]
+    public async Task Withdraw_UsesSignedInStudentId()
+    {
+        _enrollments.Setup(s => s.WithdrawAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult.Ok("Enrollment withdrawn."));
+
+        var result = await _controller.Withdraw(42, CancellationToken.None);
+
+        Assert.IsType<RedirectToActionResult>(result);
+        _enrollments.Verify(s => s.WithdrawAsync(SignedInStudentId, 42, It.IsAny<CancellationToken>()), Times.Once);
+        _enrollments.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "Moq: evidence over 5 MB is rejected before the service is called")]
+    public async Task Submit_OversizedEvidence_NotSubmitted()
+    {
+        var file = new Mock<IFormFile>();
+        file.Setup(f => f.Length).Returns(6 * 1024 * 1024);
+
+        await _controller.Submit(42, file.Object, CancellationToken.None);
+
+        Assert.Equal("Evidence file must be 5 MB or smaller.", _controller.TempData["Error"]);
+        _enrollments.VerifyNoOtherCalls();
+    }
+
+    [Fact(DisplayName = "Moq: 'Save draft' creates a draft and does not submit it")]
+    public async Task Apply_SaveDraft_DoesNotSubmit()
+    {
+        _enrollments.Setup(s => s.CreateDraftAsync(SignedInStudentId, 5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<int>.Ok(99, "Draft saved."));
+
+        await _controller.Apply(new EnrollmentDraftViewModel { BatchId = 5 }, "draft", CancellationToken.None);
+
+        _enrollments.Verify(s => s.CreateDraftAsync(SignedInStudentId, 5, It.IsAny<CancellationToken>()), Times.Once);
+        _enrollments.Verify(s => s.SubmitDraftAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Stream?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "Moq: 'Submit' creates a draft and submits that same draft")]
+    public async Task Apply_Submit_SubmitsNewDraft()
+    {
+        _enrollments.Setup(s => s.CreateDraftAsync(SignedInStudentId, 5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<int>.Ok(99, "Draft saved."));
+        _enrollments.Setup(s => s.SubmitDraftAsync(SignedInStudentId, 99, null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResult<Guid>.Ok(Guid.NewGuid(), "Submitted."));
+
+        await _controller.Apply(new EnrollmentDraftViewModel { BatchId = 5 }, "submit", CancellationToken.None);
+
+        _enrollments.Verify(s => s.SubmitDraftAsync(SignedInStudentId, 99, null, null, It.IsAny<CancellationToken>()), Times.Once);
+        Assert.StartsWith("Request submitted", (string)_controller.TempData["Success"]!);
+    }
+}

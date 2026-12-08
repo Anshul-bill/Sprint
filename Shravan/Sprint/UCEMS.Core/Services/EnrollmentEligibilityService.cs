@@ -71,13 +71,14 @@ public class EnrollmentEligibilityService : IEnrollmentEligibilityService
             return ServiceResult.Fail($"You already have an active or confirmed enrollment for {batch.Course.CourseCode}.");
 
         // 6. Overlapping confirmed class schedules in the same term
-        var confirmedSchedules = await _db.EnrollmentRequests
-            .AsNoTracking()
-            .Where(r => r.StudentId == studentId
-                     && r.Status == EnrollmentStatus.Confirmed
-                     && r.Batch.TermId == batch.TermId
-                     && (!ignoreEnrollmentId.HasValue || r.EnrollmentId != ignoreEnrollmentId.Value))
-            .SelectMany(r => r.Batch.Schedules.Select(s => new { r.Batch.Course.CourseCode, s.DayOfWeek, s.StartTime, s.EndTime }))
+        var confirmedSchedules = await (
+                from r in _db.EnrollmentRequests.AsNoTracking()
+                where r.StudentId == studentId
+                   && r.Status == EnrollmentStatus.Confirmed
+                   && r.Batch.TermId == batch.TermId
+                   && (!ignoreEnrollmentId.HasValue || r.EnrollmentId != ignoreEnrollmentId.Value)
+                join s in _db.BatchSchedules on r.BatchId equals s.BatchId
+                select new { r.Batch.Course.CourseCode, s.DayOfWeek, s.StartTime, s.EndTime })
             .ToListAsync(ct);
 
         foreach (var targetSlot in batch.Schedules)
