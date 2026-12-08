@@ -22,6 +22,7 @@
             <a class="uc-nav-link @Active("EnrollmentReview")" asp-controller="EnrollmentReview" asp-action="Index">Enrollment Review</a>
             <a class="uc-nav-link @Active("Students")" asp-controller="Students" asp-action="Index">Student Accounts</a>
             <a class="uc-nav-link @Active("Reports")" asp-controller="Reports" asp-action="Capacity">Capacity Reports</a>
+            <a class="uc-nav-link @Active("Terms")" asp-controller="Terms" asp-action="Index">Academic Terms</a>
         }
         else if (User.IsInRole(AppRoles.Student))
         {

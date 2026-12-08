@@ -76,4 +76,57 @@ public class AccountController : Controller
         User.IsInRole(AppRoles.AcademicAdmin)
             ? RedirectToAction("AdminDashboard", "Home")
             : RedirectToAction("StudentDashboard", "Home");
+
+    [HttpGet, AllowAnonymous]
+    public IActionResult Register()
+    {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToDashboard();
+        return View();
+    }
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var email = model.Email.Trim();
+        var roll = model.StudentRollNumber.Trim().ToUpperInvariant();
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
+        if (_userManager.Users.Any(u => u.StudentRollNumber == roll))
+        {
+            ModelState.AddModelError(nameof(model.StudentRollNumber), "This Student Roll Number is already registered.");
+            return View(model);
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = model.FullName.Trim(),
+            StudentRollNumber = roll,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var result = await _userManager.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            foreach (var err in result.Errors)
+                ModelState.AddModelError(string.Empty, err.Description);
+            return View(model);
+        }
+
+        // ALWAYS assign Student role server-side!
+        await _userManager.AddToRoleAsync(user, AppRoles.Student);
+        await _signInManager.SignInAsync(user, isPersistent: false);
+
+        TempData["Success"] = $"Welcome, {user.FullName}! Your student account has been created.";
+        return RedirectToAction("StudentDashboard", "Home");
+    }
 }

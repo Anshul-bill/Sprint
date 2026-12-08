@@ -1,0 +1,12 @@
+﻿@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = ViewBag.Title ?? "Error";
+    var traceId = System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
+}
+<div class="text-center">
+    <div class="display-5 fw-bold text-primary mb-2">@ViewBag.StatusCode</div>
+    <h4 class="fw-bold mb-2">@ViewBag.Title</h4>
+    <p class="text-muted small mb-3">@ViewBag.Message</p>
+    <div class="bg-light border rounded p-2 small font-monospace mb-3">Trace ID: @traceId</div>
+    <a asp-controller="Home" asp-action="Index" class="btn-uc-primary text-decoration-none d-inline-block">Back to Dashboard</a>
+</div>

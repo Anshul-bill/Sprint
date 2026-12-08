@@ -68,4 +68,25 @@ public class HomeController : Controller
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() => View();
+
+    [AllowAnonymous]
+    public IActionResult StatusCode(int code)
+    {
+        ViewBag.StatusCode = code;
+        ViewBag.Title = code switch
+        {
+            400 => "Invalid Request (400)",
+            403 => "Access Denied (403)",
+            404 => "Page Not Found (404)",
+            _ => $"Request Error ({code})"
+        };
+        ViewBag.Message = code switch
+        {
+            400 => "The form session expired or the request was invalid. Please go back and try again.",
+            403 => "You do not have permission to access this resource.",
+            404 => "The page or record you requested could not be found.",
+            _ => "We could not complete your request right now."
+        };
+        return View();
+    }
 }

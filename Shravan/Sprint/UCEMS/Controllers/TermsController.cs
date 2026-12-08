@@ -1,0 +1,50 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using UCEMS.Core.Constants;
+using UCEMS.Core.Entities;
+using UCEMS.Core.Services.Interfaces;
+
+namespace UCEMS.Web.Controllers;
+
+[Authorize(Roles = AppRoles.AcademicAdmin)]
+public class TermsController : Controller
+{
+    private readonly IAcademicTermService _terms;
+    public TermsController(IAcademicTermService terms) => _terms = terms;
+
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken ct) =>
+        View(await _terms.GetAllAsync(ct));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(
+        string termName, DateTime registrationStartDate, DateTime registrationEndDate, DateTime withdrawalDeadline, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(termName))
+        {
+            TempData["Error"] = "Term name is required.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var term = new AcademicTerm
+        {
+            TermName = termName,
+            RegistrationStartDate = DateTime.SpecifyKind(registrationStartDate, DateTimeKind.Utc),
+            RegistrationEndDate = DateTime.SpecifyKind(registrationEndDate, DateTimeKind.Utc),
+            WithdrawalDeadline = DateTime.SpecifyKind(withdrawalDeadline, DateTimeKind.Utc),
+            IsActive = true
+        };
+
+        var res = await _terms.CreateTermAsync(term, ct);
+        TempData[res.Succeeded ? "Success" : "Error"] = res.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleActive(int id, CancellationToken ct)
+    {
+        var res = await _terms.ToggleActiveAsync(id, ct);
+        TempData[res.Succeeded ? "Success" : "Error"] = res.Message;
+        return RedirectToAction(nameof(Index));
+    }
+}

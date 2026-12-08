@@ -11,26 +11,39 @@ namespace UCEMS.Web.Controllers;
 public class EnrollmentReviewController : Controller
 {
     private readonly IEnrollmentReviewService _reviewService;
-    public EnrollmentReviewController(IEnrollmentReviewService reviewService) => _reviewService = reviewService;
+
+    public EnrollmentReviewController(IEnrollmentReviewService reviewService)
+    {
+        _reviewService = reviewService;
+    }
 
     private string CurrentAdminId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(await _reviewService.GetPendingReviewsAsync(ct));
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var pending = await _reviewService.GetPendingReviewsAsync(ct);
+        return View(pending);
+    }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm(EnrollmentDecisionViewModel model, CancellationToken ct)
     {
-        var res = await _reviewService.AdminDecideAsync(model.EnrollmentId, CurrentAdminId, approve: true, model.Reason, ct);
+        var res = await _reviewService.AdminDecideAsync(
+            model.EnrollmentId, CurrentAdminId, approve: true, model.Reason, ct);
+
         TempData[res.Succeeded ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(EnrollmentDecisionViewModel model, CancellationToken ct)
     {
-        var res = await _reviewService.AdminDecideAsync(model.EnrollmentId, CurrentAdminId, approve: false, model.Reason, ct);
+        var res = await _reviewService.AdminDecideAsync(
+            model.EnrollmentId, CurrentAdminId, approve: false, model.Reason, ct);
+
         TempData[res.Succeeded ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(Index));
     }

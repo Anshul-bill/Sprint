@@ -12,11 +12,16 @@ public class EnrollmentsController : Controller
 {
     private readonly IEnrollmentService _enrollmentService;
     private readonly ICourseCatalogService _catalogService;
+    private readonly IEnrollmentEligibilityService _eligibilityService;
 
-    public EnrollmentsController(IEnrollmentService enrollmentService, ICourseCatalogService catalogService)
+    public EnrollmentsController(
+        IEnrollmentService enrollmentService,
+        ICourseCatalogService catalogService,
+        IEnrollmentEligibilityService eligibilityService)
     {
         _enrollmentService = enrollmentService;
         _catalogService = catalogService;
+        _eligibilityService = eligibilityService;
     }
 
     // ALWAYS read StudentId from logged-in cookie — NEVER from form input!
@@ -29,23 +34,58 @@ public class EnrollmentsController : Controller
         return View(list);
     }
 
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Apply(EnrollmentDraftViewModel model, string submitAction, CancellationToken ct)
+    [HttpGet]
+    public async Task<IActionResult> Apply(int? batchId, CancellationToken ct)
     {
-        var draftRes = await _enrollmentService.CreateDraftAsync(CurrentUserId, model.BatchId, ct);
-        if (!draftRes.Succeeded) { TempData["Error"] = draftRes.Message; return RedirectToAction(nameof(Index)); }
-
-        if (submitAction == "draft")
+        if (!batchId.HasValue || batchId.Value <= 0)
         {
-            TempData["Success"] = "Draft saved. You can edit or submit it anytime before registration closes.";
+            TempData["Error"] = "Please select a valid course batch from the catalog.";
+            return RedirectToAction("Index", "CoursesAndBatches");
+        }
+
+        var batch = await _catalogService.GetBatchWithDetailsAsync(batchId.Value, ct);
+        if (batch is null)
+        {
+            TempData["Error"] = $"Course batch #{batchId.Value} was not found.";
+            return RedirectToAction("Index", "CoursesAndBatches");
+        }
+
+        var eligibility = await _eligibilityService.ValidateEligibilityAsync(CurrentUserId, batch.BatchId, null, ct);
+        ViewBag.Batch = batch;
+        ViewBag.EligibilityMessage = eligibility.Message;
+        ViewBag.IsEligible = eligibility.Succeeded;
+
+        return View(new EnrollmentDraftViewModel { BatchId = batch.BatchId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Apply(EnrollmentDraftViewModel model, string? submitAction = "submit", CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Invalid enrollment request.";
+            return RedirectToAction(nameof(Apply), new { batchId = model.BatchId });
+        }
+
+        var draftRes = await _enrollmentService.CreateDraftAsync(CurrentUserId, model.BatchId, ct);
+        if (!draftRes.Succeeded)
+        {
+            TempData["Error"] = draftRes.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (string.Equals(submitAction, "draft", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Success"] = "Draft saved. You can submit it anytime before registration closes.";
             return RedirectToAction(nameof(Index));
         }
 
         return await Submit(draftRes.Data, model.EvidenceFile, ct);
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(EnrollmentDraftViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid) return RedirectToAction(nameof(Apply), new { batchId = model.BatchId });
@@ -54,7 +94,8 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         var result = await _enrollmentService.DeleteDraftAsync(CurrentUserId, id, ct);
@@ -62,7 +103,8 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(int id, IFormFile? evidenceFile, CancellationToken ct)
     {
         Stream? stream = null;
@@ -88,7 +130,8 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(int id, CancellationToken ct)
     {
         var result = await _enrollmentService.WithdrawAsync(CurrentUserId, id, ct);

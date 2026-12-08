@@ -1,0 +1,53 @@
+@model List<AcademicTerm>
+@{
+    ViewData["Title"] = "Academic Terms";
+}
+
+<h3 class="fw-bold mb-3">Academic Terms Management</h3>
+
+<div class="uc-card mb-4">
+    <h6 class="fw-bold text-primary mb-3">+ Create New Academic Term</h6>
+    <form asp-controller="Terms" asp-action="Create" method="post" class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Term Name</label>
+            <input name="termName" class="form-control" placeholder="Fall 2026" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Registration Start (UTC)</label>
+            <input name="registrationStartDate" type="datetime-local" class="form-control" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Registration End (UTC)</label>
+            <input name="registrationEndDate" type="datetime-local" class="form-control" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Withdrawal Deadline (UTC)</label>
+            <input name="withdrawalDeadline" type="datetime-local" class="form-control" required />
+        </div>
+        <div class="col-12 text-end">
+            <button type="submit" class="btn-uc-primary">Create Term</button>
+        </div>
+    </form>
+</div>
+
+<div class="uc-card p-0 overflow-hidden">
+    <table class="uc-table">
+        <thead><tr><th>Term</th><th>Reg. Window (UTC)</th><th>Withdrawal Deadline</th><th class="text-center">Status</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                <tr>
+                    <td><strong>@t.TermName</strong></td>
+                    <td class="small">@t.RegistrationStartDate.ToString("dd MMM yyyy") &rarr; @t.RegistrationEndDate.ToString("dd MMM yyyy")</td>
+                    <td class="small">@t.WithdrawalDeadline.ToString("dd MMM yyyy")</td>
+                    <td class="text-center"><span class="uc-badge @(t.IsActive ? "uc-badge-confirmed" : "uc-badge-draft")">@(t.IsActive ? "Active" : "Inactive")</span></td>
+                    <td class="text-end">
+                        <form asp-action="ToggleActive" asp-route-id="@t.TermId" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(t.IsActive ? "Deactivate" : "Activate")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

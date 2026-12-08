@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using UCEMS.Core.Data;
 using UCEMS.Core.Entities;
+using UCEMS.Core.Extensions;
 using UCEMS.Core.Services;
 using UCEMS.Core.Services.Interfaces;
 using UCEMS.Web.Data;
@@ -9,8 +10,12 @@ using UCEMS.Web.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Database (EF Core 9 Code First)
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+//builder.Services.AddDbContext<ApplicationDbContext>(options =>
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddUcemsCore(builder.Configuration);
+
+
 
 // 2. ASP.NET Core Identity (Fresher-friendly, secure defaults)
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -43,25 +48,28 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 // 4. Register Application Services (Scoped for DB services)
-builder.Services.AddScoped<ICourseCatalogService, CourseCatalogService>();
-builder.Services.AddScoped<IEnrollmentEligibilityService, EnrollmentEligibilityService>();
-builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
-builder.Services.AddScoped<IEnrollmentReviewService, EnrollmentReviewService>();
-builder.Services.AddScoped<IReportingService, ReportingService>();
+//builder.Services.AddScoped<ICourseCatalogService, CourseCatalogService>();
+//builder.Services.AddScoped<IEnrollmentEligibilityService, EnrollmentEligibilityService>();
+//builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+//builder.Services.AddScoped<IEnrollmentReviewService, EnrollmentReviewService>();
+//builder.Services.AddScoped<IReportingService, ReportingService>();
 
-// [AZURE HOOK] On Day 4, replace LocalStubBlobStorageService with AzureBlobStorageService!
-builder.Services.AddScoped<IBlobStorageService, LocalStubBlobStorageService>();
+//// [AZURE HOOK] On Day 4, replace LocalStubBlobStorageService with AzureBlobStorageService!
+//builder.Services.AddScoped<IBlobStorageService, LocalStubBlobStorageService>();
+
 
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
 // 5. Global Exception Handling -> Common Error Page
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Home/Error");
-    app.UseHsts();
-}
+//if (!app.Environment.IsDevelopment())
+//{
+//    app.UseExceptionHandler("/Home/Error");
+//    app.UseHsts();
+//}
+app.UseExceptionHandler("/Home/Error");
+app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

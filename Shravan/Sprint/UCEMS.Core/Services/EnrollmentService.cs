@@ -1,4 +1,5 @@
 using System.Data;
+using Azure.Core;
 using Microsoft.EntityFrameworkCore;
 using UCEMS.Core.Constants;
 using UCEMS.Core.Data;
@@ -12,12 +13,14 @@ public class EnrollmentService : IEnrollmentService
 {
     private readonly ApplicationDbContext _db;
     private readonly IBlobStorageService _blob;
+    private readonly IEnrollmentDispatcher _dispatcher;
 
-    public EnrollmentService(ApplicationDbContext db, IBlobStorageService blob)
+    public EnrollmentService(ApplicationDbContext db, IBlobStorageService blob, IEnrollmentDispatcher dispatcher)
     {
-        _db = db;
-        _blob = blob;
+        _db = db; _blob = blob; _dispatcher = dispatcher;
     }
+
+
 
     public async Task<List<EnrollmentRequest>> GetStudentEnrollmentsAsync(string studentId, CancellationToken ct = default) =>
         await _db.EnrollmentRequests
@@ -84,6 +87,7 @@ public class EnrollmentService : IEnrollmentService
         return ServiceResult.Ok("Draft deleted.");
     }
 
+
     public async Task<ServiceResult<Guid>> SubmitDraftAsync(
         string studentId, int enrollmentId, Stream? evidenceStream, string? evidenceFileName, CancellationToken ct = default)
     {
@@ -120,7 +124,7 @@ public class EnrollmentService : IEnrollmentService
         });
         await _db.SaveChangesAsync(ct);
 
-        // Step 3: Upload request JSON (in Azure, this triggers Event Grid -> Logic App -> Function)
+
         var dto = new EnrollmentSubmissionBlobDto
         {
             SubmissionIdentifier = request.SubmissionIdentifier,
@@ -131,10 +135,11 @@ public class EnrollmentService : IEnrollmentService
             EvidenceBlobPath = request.EvidenceBlobUrl
         };
 
-        request.JsonBlobUrl = await _blob.UploadSubmissionJsonAsync(dto, ct);
+        var dispatch = await _dispatcher.DispatchAsync(dto, ct);
+        request.JsonBlobUrl = dispatch.Data;
         await _db.SaveChangesAsync(ct);
 
-        return ServiceResult<Guid>.Ok(request.SubmissionIdentifier, "Enrollment submitted.");
+        return ServiceResult<Guid>.Ok(request.SubmissionIdentifier, dispatch.Message);
     }
 
     public async Task<ServiceResult> WithdrawAsync(string studentId, int enrollmentId, CancellationToken ct = default)
