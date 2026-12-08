@@ -1,0 +1,8 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "ConnectionStrings:DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=UCEMS_DevDb;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True"
+  }
+}
