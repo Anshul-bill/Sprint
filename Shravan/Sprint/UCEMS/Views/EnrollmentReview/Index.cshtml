@@ -68,48 +68,46 @@
     }
 </div>
 
-<!-- Decision Modal -->
-<div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="revTitle">Enrollment Review</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p class="small text-muted mb-3" id="revMeta"></p>
-                <div class="mb-3">
-                    <label for="revReasonInput" class="form-label small fw-semibold">
-                        Decision / Rejection Reason (Mandatory for Reject)
-                    </label>
-                    <textarea id="revReasonInput" class="form-control" rows="3"
-                              placeholder="Enter remarks or rejection reason..."></textarea>
+@section Modals {
+    <!-- Decision Modal -->
+    <div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="revTitle">Enrollment Review</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="d-flex justify-content-end gap-2">
-                    <form asp-controller="EnrollmentReview" asp-action="Reject" method="post"
-                          onsubmit="return syncReason('rejReason', true);">
-                        <input type="hidden" name="EnrollmentId" id="rejId" />
-                        <input type="hidden" name="Reason" id="rejReason" />
-                        <button type="submit" class="btn btn-outline-danger">Reject Request</button>
-                    </form>
-                    <form asp-controller="EnrollmentReview" asp-action="Confirm" method="post"
-                          onsubmit="return syncReason('confReason', false);">
-                        <input type="hidden" name="EnrollmentId" id="confId" />
-                        <input type="hidden" name="Reason" id="confReason" />
-                        <button type="submit" class="btn-uc-success">Confirm Seat</button>
-                    </form>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3" id="revMeta"></p>
+                    <div class="mb-3">
+                        <label for="revReasonInput" class="form-label small fw-semibold">
+                            Decision / Rejection Reason (Mandatory for Reject)
+                        </label>
+                        <textarea id="revReasonInput" class="form-control" rows="3" placeholder="Enter remarks or rejection reason..."></textarea>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <form asp-controller="EnrollmentReview" asp-action="Reject" method="post" onsubmit="return syncReason('rejReason', true);">
+                            <input type="hidden" name="EnrollmentId" id="rejId" />
+                            <input type="hidden" name="Reason" id="rejReason" />
+                            <button type="submit" class="btn btn-outline-danger">Reject Request</button>
+                        </form>
+                        <form asp-controller="EnrollmentReview" asp-action="Confirm" method="post" onsubmit="return syncReason('confReason', false);">
+                            <input type="hidden" name="EnrollmentId" id="confId" />
+                            <input type="hidden" name="Reason" id="confReason" />
+                            <button type="submit" class="btn-uc-success">Confirm Seat</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
+}
 
 @section Scripts {
     <script>
         function openReviewModal(btn) {
             document.getElementById('revTitle').textContent = 'Review — ' + btn.dataset.student;
-            document.getElementById('revMeta').textContent =
-                btn.dataset.course + ' • ' + btn.dataset.left + ' seat(s) remaining (atomic check on confirm).';
+            document.getElementById('revMeta').textContent = btn.dataset.course + ' • ' + btn.dataset.left + ' seat(s) remaining (atomic check on confirm).';
             document.getElementById('rejId').value = btn.dataset.id;
             document.getElementById('confId').value = btn.dataset.id;
             document.getElementById('revReasonInput').value = '';

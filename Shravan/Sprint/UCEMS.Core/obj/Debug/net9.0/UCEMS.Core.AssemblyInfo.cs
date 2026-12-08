@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UCEMS.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+68a200ed2bc3a8a9bf14ce0cf2e5e13203f502f6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fad6c3f4608af25dec3a51898a825f00488ef49b")]
 [assembly: System.Reflection.AssemblyProductAttribute("UCEMS.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UCEMS.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

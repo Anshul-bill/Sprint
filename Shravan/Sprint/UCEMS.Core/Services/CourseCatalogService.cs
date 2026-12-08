@@ -46,20 +46,6 @@ public class CourseCatalogService : ICourseCatalogService
             .Include(b => b.Schedules)
             .FirstOrDefaultAsync(b => b.BatchId == batchId, ct);
 
-    //public async Task<ServiceResult<int>> CreateCourseAsync(Course course, List<int>? prerequisiteIds, CancellationToken ct = default)
-    //{
-    //    _db.Courses.Add(course);
-    //    await _db.SaveChangesAsync(ct);
-
-    //    if (prerequisiteIds is { Count: > 0 })
-    //    {
-    //        foreach (var reqId in prerequisiteIds.Distinct().Where(id => id != course.CourseId))
-    //            _db.CoursePrerequisites.Add(new CoursePrerequisite { CourseId = course.CourseId, RequiredCourseId = reqId });
-    //        await _db.SaveChangesAsync(ct);
-    //    }
-    //    return ServiceResult<int>.Ok(course.CourseId, "Course created.");
-    //}
-
     public async Task<ServiceResult> UpdateCourseAsync(Course course, List<int>? prerequisiteIds, CancellationToken ct = default)
     {
         var existing = await _db.Courses.Include(c => c.Prerequisites).FirstOrDefaultAsync(c => c.CourseId == course.CourseId, ct);
@@ -86,24 +72,10 @@ public class CourseCatalogService : ICourseCatalogService
     {
         var existing = await _db.Courses.FindAsync(new object[] { courseId }, ct);
         if (existing is null) return ServiceResult.Fail("Course not found.");
-        existing.IsActive = false; // Safe deactivation preserves enrollment history
+        existing.IsActive = false;
         await _db.SaveChangesAsync(ct);
         return ServiceResult.Ok("Course deactivated.");
     }
-
-    //public async Task<ServiceResult<int>> CreateBatchAsync(CourseBatch batch, List<BatchSchedule> schedules, CancellationToken ct = default)
-    //{
-    //    _db.CourseBatches.Add(batch);
-    //    await _db.SaveChangesAsync(ct);
-
-    //    foreach (var s in schedules)
-    //    {
-    //        s.BatchId = batch.BatchId;
-    //        _db.BatchSchedules.Add(s);
-    //    }
-    //    await _db.SaveChangesAsync(ct);
-    //    return ServiceResult<int>.Ok(batch.BatchId, "Batch created.");
-    //}
 
     public async Task<ServiceResult<int>> CreateCourseAsync(Course course, List<int>? prerequisiteIds, CancellationToken ct = default)
     {
@@ -132,6 +104,9 @@ public class CourseCatalogService : ICourseCatalogService
 
     public async Task<ServiceResult<int>> CreateBatchAsync(CourseBatch batch, List<BatchSchedule> schedules, CancellationToken ct = default)
     {
+        batch.BatchCode = batch.BatchCode.Trim();
+        batch.InstructorName = batch.InstructorName.Trim();
+
         if (schedules.Any(s => s.EndTime <= s.StartTime))
             return ServiceResult<int>.Fail("Schedule End Time must be later than Start Time.");
 

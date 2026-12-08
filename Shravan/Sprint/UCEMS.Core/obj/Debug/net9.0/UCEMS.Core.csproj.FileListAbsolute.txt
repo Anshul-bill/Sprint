@@ -10,3 +10,4 @@ C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug
 C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\refint\UCEMS.Core.dll
 C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.pdb
 C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\ref\UCEMS.Core.dll
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.sourcelink.json

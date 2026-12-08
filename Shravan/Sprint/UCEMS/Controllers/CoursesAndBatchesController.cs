@@ -7,6 +7,7 @@ using UCEMS.Core.Data;
 using UCEMS.Core.Entities;
 using UCEMS.Core.Services.Interfaces;
 using UCEMS.Web.ViewModels;
+
 namespace UCEMS.Web.Controllers;
 
 [Authorize]
@@ -14,9 +15,11 @@ public class CoursesAndBatchesController : Controller
 {
     private readonly ICourseCatalogService _catalog;
     private readonly ApplicationDbContext _db;
-    public CoursesAndBatchesController(ICourseCatalogService catalog, ApplicationDbContext db) {
+
+    public CoursesAndBatchesController(ICourseCatalogService catalog, ApplicationDbContext db)
+    {
         _db = db;
-        _catalog = catalog; 
+        _catalog = catalog;
     }
 
     [HttpGet]
@@ -26,7 +29,7 @@ public class CoursesAndBatchesController : Controller
         ViewBag.OnlyAvailable = onlyAvailable;
         if (User.IsInRole(AppRoles.Student))
         {
-            var uid = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier)!;
+            var uid = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
             ViewBag.CompletedCourseIds = await _db.StudentCompletedCourses
                 .AsNoTracking().Where(sc => sc.StudentId == uid).Select(sc => sc.CourseId).ToListAsync(ct);
         }
@@ -50,14 +53,44 @@ public class CoursesAndBatchesController : Controller
             ViewBag.Courses = await _catalog.GetAllCoursesAsync(ct);
             return View(vm);
         }
-        var course = new Course { CourseCode = vm.CourseCode.Trim(), CourseTitle = vm.CourseTitle.Trim(), Credits = vm.Credits, IsActive = true };
-        var prereqs = vm.PrerequisiteCourseId.HasValue ? new List<int> { vm.PrerequisiteCourseId.Value } : null;
-        var cRes = await _catalog.CreateCourseAsync(course, prereqs, ct);
-        if (!cRes.Succeeded) { TempData["Error"] = cRes.Message; return RedirectToAction(nameof(Index)); }
+
+        var normalizedCode = vm.CourseCode.Trim().ToUpperInvariant();
+        var existingCourse = await _db.Courses.FirstOrDefaultAsync(c => c.CourseCode == normalizedCode, ct);
+
+        int courseId;
+        if (existingCourse is not null)
+        {
+            if (!existingCourse.IsActive)
+            {
+                existingCourse.IsActive = true;
+                await _db.SaveChangesAsync(ct);
+            }
+            courseId = existingCourse.CourseId;
+        }
+        else
+        {
+            var course = new Course
+            {
+                CourseCode = normalizedCode,
+                CourseTitle = vm.CourseTitle.Trim(),
+                Credits = vm.Credits,
+                IsActive = true
+            };
+            var prereqs = vm.PrerequisiteCourseId.HasValue ? new List<int> { vm.PrerequisiteCourseId.Value } : null;
+            var cRes = await _catalog.CreateCourseAsync(course, prereqs, ct);
+            if (!cRes.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, cRes.Message);
+                ViewBag.Terms = await _catalog.GetAllTermsAsync(ct);
+                ViewBag.Courses = await _catalog.GetAllCoursesAsync(ct);
+                return View(vm);
+            }
+            courseId = cRes.Data;
+        }
 
         var batch = new CourseBatch
         {
-            CourseId = cRes.Data,
+            CourseId = courseId,
             TermId = vm.TermId,
             BatchCode = vm.BatchCode.Trim(),
             InstructorName = vm.InstructorName.Trim(),
@@ -68,8 +101,17 @@ public class CoursesAndBatchesController : Controller
         {
             new() { DayOfWeek = vm.DayOfWeek, StartTime = vm.StartTime, EndTime = vm.EndTime, RoomNumber = vm.RoomNumber }
         };
-        await _catalog.CreateBatchAsync(batch, schedules, ct);
-        TempData["Success"] = $"Course {vm.CourseCode} and Batch {vm.BatchCode} saved.";
+
+        var bRes = await _catalog.CreateBatchAsync(batch, schedules, ct);
+        if (!bRes.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, bRes.Message);
+            ViewBag.Terms = await _catalog.GetAllTermsAsync(ct);
+            ViewBag.Courses = await _catalog.GetAllCoursesAsync(ct);
+            return View(vm);
+        }
+
+        TempData["Success"] = $"Course {normalizedCode} and Batch {batch.BatchCode} saved.";
         return RedirectToAction(nameof(Index));
     }
 
