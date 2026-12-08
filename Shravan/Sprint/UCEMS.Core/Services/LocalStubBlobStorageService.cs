@@ -4,11 +4,15 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
-// Local development stub — swap with AzureBlobStorageService in Program.cs on Day 4
+/// <summary>
+/// Local development storage that writes files under the app's <c>LocalBlobs</c> folder
+/// instead of Azure Blob Storage.
+/// </summary>
 public class LocalStubBlobStorageService : IBlobStorageService
 {
     private readonly string _basePath = Path.Combine(AppContext.BaseDirectory, "LocalBlobs");
 
+    /// <inheritdoc/>
     public async Task<string> UploadEvidenceAsync(Guid submissionId, string fileName, Stream content, CancellationToken ct = default)
     {
         var dir = Path.Combine(_basePath, "evidence");
@@ -22,6 +26,7 @@ public class LocalStubBlobStorageService : IBlobStorageService
         return $"evidence/{safeName}";
     }
 
+    /// <inheritdoc/>
     public async Task<string> UploadSubmissionJsonAsync(EnrollmentSubmissionBlobDto payload, CancellationToken ct = default)
     {
         var dir = Path.Combine(_basePath, "requests");

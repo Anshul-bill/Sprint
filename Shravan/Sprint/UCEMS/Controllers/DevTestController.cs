@@ -10,6 +10,9 @@ using UCEMS.Core.Services.Interfaces;
 namespace UCEMS.Web.Controllers;
 
 // TEMPORARY DEV-ONLY TESTER — Delete this file + Views/DevTest/Index.cshtml after UI is integrated!
+/// <summary>
+/// Development-only page that smoke-tests the enrollment rules. Returns 404 outside Development.
+/// </summary>
 [AllowAnonymous]
 public class DevTestController : Controller
 {
@@ -33,6 +36,9 @@ public class DevTestController : Controller
         _reviewService = reviewService;
     }
 
+    /// <summary>
+    /// Shows the smoke test page.
+    /// </summary>
     [HttpGet]
     public IActionResult Index()
     {
@@ -40,6 +46,9 @@ public class DevTestController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Resets CS-210 batch B-01 to 1 seat, then runs the missing prerequisite, last seat, idempotent replay, batch full and withdrawal scenarios and shows the results.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> RunBackendSmokeTest(CancellationToken ct)
     {

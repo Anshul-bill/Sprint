@@ -6,17 +6,21 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="IAcademicTermService"/>
 public class AcademicTermService : IAcademicTermService
 {
     private readonly ApplicationDbContext _db;
     public AcademicTermService(ApplicationDbContext db) => _db = db;
 
+    /// <inheritdoc/>
     public async Task<List<AcademicTerm>> GetAllAsync(CancellationToken ct = default) =>
         await _db.AcademicTerms.AsNoTracking().OrderByDescending(t => t.RegistrationStartDate).ToListAsync(ct);
 
+    /// <inheritdoc/>
     public async Task<AcademicTerm?> GetActiveTermAsync(CancellationToken ct = default) =>
         await _db.AcademicTerms.AsNoTracking().FirstOrDefaultAsync(t => t.IsActive, ct);
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<int>> CreateTermAsync(AcademicTerm term, CancellationToken ct = default)
     {
         term.TermName = term.TermName.Trim();
@@ -34,6 +38,7 @@ public class AcademicTermService : IAcademicTermService
         return ServiceResult<int>.Ok(term.TermId, $"Term '{term.TermName}' created.");
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> ToggleActiveAsync(int termId, CancellationToken ct = default)
     {
         var term = await _db.AcademicTerms.FindAsync(new object[] { termId }, ct);

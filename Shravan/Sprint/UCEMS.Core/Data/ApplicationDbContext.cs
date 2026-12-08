@@ -4,6 +4,9 @@ using UCEMS.Core.Entities;
 
 namespace UCEMS.Core.Data;
 
+/// <summary>
+/// EF Core context for Identity and all UCEMS tables. Shared by the MVC app and the Azure Function.
+/// </summary>
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -19,6 +22,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<EnrollmentHistoryLog> EnrollmentHistoryLogs => Set<EnrollmentHistoryLog>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
+    /// <summary>
+    /// Configures the Identity tables plus UCEMS keys, unique and filtered indexes, CHECK constraints and delete behaviour.
+    /// </summary>
+    /// <param name="builder">The model builder.</param>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

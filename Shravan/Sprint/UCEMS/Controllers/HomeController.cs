@@ -9,6 +9,9 @@ using UCEMS.Web.ViewModels;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Role-based dashboards and the common error pages.
+/// </summary>
 [Authorize]
 public class HomeController : Controller
 {
@@ -21,11 +24,17 @@ public class HomeController : Controller
         _enrollments = enrollments;
     }
 
+    /// <summary>
+    /// Redirects to the dashboard for the user's role.
+    /// </summary>
     public IActionResult Index() =>
         User.IsInRole(AppRoles.AcademicAdmin)
             ? RedirectToAction(nameof(AdminDashboard))
             : RedirectToAction(nameof(StudentDashboard));
 
+    /// <summary>
+    /// Shows the student's active term, request counts by status and the 6 latest requests.
+    /// </summary>
     [Authorize(Roles = AppRoles.Student)]
     public async Task<IActionResult> StudentDashboard(CancellationToken ct)
     {
@@ -47,6 +56,9 @@ public class HomeController : Controller
         return View(vm);
     }
 
+    /// <summary>
+    /// Shows the active term, active batches, pending reviews and seat usage.
+    /// </summary>
     [Authorize(Roles = AppRoles.AcademicAdmin)]
     public async Task<IActionResult> AdminDashboard(CancellationToken ct)
     {
@@ -65,10 +77,17 @@ public class HomeController : Controller
         return View(vm);
     }
 
+    /// <summary>
+    /// Common error page used by the global exception handler; never shows stack traces.
+    /// </summary>
     [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() => View();
 
+    /// <summary>
+    /// Shows a friendly page for an HTTP error status code.
+    /// </summary>
+    /// <param name="code">Status code passed by the status code pages middleware, e.g. 400, 403 or 404.</param>
     [AllowAnonymous]
     public IActionResult StatusCode(int code)
     {

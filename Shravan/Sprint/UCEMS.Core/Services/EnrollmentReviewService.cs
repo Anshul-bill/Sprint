@@ -8,6 +8,7 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="IEnrollmentReviewService"/>
 public class EnrollmentReviewService : IEnrollmentReviewService
 {
     private readonly ApplicationDbContext _db;
@@ -19,6 +20,7 @@ public class EnrollmentReviewService : IEnrollmentReviewService
         _eligibility = eligibility;
     }
 
+    /// <inheritdoc/>
     public async Task<List<EnrollmentRequest>> GetPendingReviewsAsync(CancellationToken ct = default) =>
         await _db.EnrollmentRequests
             .AsNoTracking()
@@ -29,7 +31,7 @@ public class EnrollmentReviewService : IEnrollmentReviewService
             .OrderBy(r => r.SubmittedAt)
             .ToListAsync(ct);
 
-    // Used by Azure Function (Day 4) & DevTest (today)
+    /// <inheritdoc/>
     public async Task<ServiceResult<string>> ProcessSubmissionAsync(Guid submissionIdentifier, CancellationToken ct = default)
     {
         const int maxRetries = 3;
@@ -96,7 +98,7 @@ public class EnrollmentReviewService : IEnrollmentReviewService
         return ServiceResult<string>.Fail("Unable to process submission.");
     }
 
-    // Used by Academic Admin in EnrollmentReviewController
+    /// <inheritdoc/>
     public async Task<ServiceResult> AdminDecideAsync(
         int enrollmentId, string adminUserId, bool approve, string? reason, CancellationToken ct = default)
     {

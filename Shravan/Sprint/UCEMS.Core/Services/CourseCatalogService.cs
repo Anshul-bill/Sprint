@@ -6,11 +6,13 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="ICourseCatalogService"/>
 public class CourseCatalogService : ICourseCatalogService
 {
     private readonly ApplicationDbContext _db;
     public CourseCatalogService(ApplicationDbContext db) => _db = db;
 
+    /// <inheritdoc/>
     public async Task<List<CourseBatch>> GetActiveCatalogAsync(string? search, bool onlyAvailable, CancellationToken ct = default)
     {
         var query = _db.CourseBatches
@@ -32,12 +34,15 @@ public class CourseCatalogService : ICourseCatalogService
         return await query.OrderBy(b => b.Course.CourseCode).ThenBy(b => b.BatchCode).ToListAsync(ct);
     }
 
+    /// <inheritdoc/>
     public async Task<List<Course>> GetAllCoursesAsync(CancellationToken ct = default) =>
         await _db.Courses.AsNoTracking().Include(c => c.Prerequisites).OrderBy(c => c.CourseCode).ToListAsync(ct);
 
+    /// <inheritdoc/>
     public async Task<List<AcademicTerm>> GetAllTermsAsync(CancellationToken ct = default) =>
         await _db.AcademicTerms.AsNoTracking().OrderByDescending(t => t.RegistrationStartDate).ToListAsync(ct);
 
+    /// <inheritdoc/>
     public async Task<CourseBatch?> GetBatchWithDetailsAsync(int batchId, CancellationToken ct = default) =>
         await _db.CourseBatches
             .AsNoTracking()
@@ -46,6 +51,7 @@ public class CourseCatalogService : ICourseCatalogService
             .Include(b => b.Schedules)
             .FirstOrDefaultAsync(b => b.BatchId == batchId, ct);
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> UpdateCourseAsync(Course course, List<int>? prerequisiteIds, CancellationToken ct = default)
     {
         var existing = await _db.Courses.Include(c => c.Prerequisites).FirstOrDefaultAsync(c => c.CourseId == course.CourseId, ct);
@@ -68,6 +74,7 @@ public class CourseCatalogService : ICourseCatalogService
         return ServiceResult.Ok("Course updated.");
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> DeactivateCourseAsync(int courseId, CancellationToken ct = default)
     {
         var existing = await _db.Courses.FindAsync(new object[] { courseId }, ct);
@@ -77,6 +84,7 @@ public class CourseCatalogService : ICourseCatalogService
         return ServiceResult.Ok("Course deactivated.");
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<int>> CreateCourseAsync(Course course, List<int>? prerequisiteIds, CancellationToken ct = default)
     {
         course.CourseCode = course.CourseCode.Trim().ToUpperInvariant();
@@ -102,6 +110,7 @@ public class CourseCatalogService : ICourseCatalogService
         }
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<int>> CreateBatchAsync(CourseBatch batch, List<BatchSchedule> schedules, CancellationToken ct = default)
     {
         batch.BatchCode = batch.BatchCode.Trim();

@@ -7,6 +7,9 @@ using UCEMS.Web.ViewModels;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Academic Admin review of enrollment requests that need manual approval.
+/// </summary>
 [Authorize(Roles = AppRoles.AcademicAdmin)]
 public class EnrollmentReviewController : Controller
 {
@@ -19,6 +22,9 @@ public class EnrollmentReviewController : Controller
 
     private string CurrentAdminId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+    /// <summary>
+    /// Lists requests waiting for review, oldest first.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -26,6 +32,9 @@ public class EnrollmentReviewController : Controller
         return View(pending);
     }
 
+    /// <summary>
+    /// Confirms a pending request after rechecking eligibility and seats.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm(EnrollmentDecisionViewModel model, CancellationToken ct)
@@ -37,6 +46,9 @@ public class EnrollmentReviewController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Rejects a pending request. A reason is required.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(EnrollmentDecisionViewModel model, CancellationToken ct)

@@ -8,6 +8,9 @@ using UCEMS.Core.Entities;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Academic Admin management of student accounts and completed courses.
+/// </summary>
 [Authorize(Roles = AppRoles.AcademicAdmin)]
 public class StudentsController : Controller
 {
@@ -20,6 +23,9 @@ public class StudentsController : Controller
         _db = db;
     }
 
+    /// <summary>
+    /// Lists student accounts and the active courses that can be recorded as completed.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -28,6 +34,10 @@ public class StudentsController : Controller
         return View(students);
     }
 
+    /// <summary>
+    /// Activates or deactivates a student and updates the security stamp so existing sign-ins are refreshed.
+    /// </summary>
+    /// <param name="id">Student user id.</param>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(string id)
     {
@@ -41,6 +51,13 @@ public class StudentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Records a passed course for prerequisite checks; does nothing if it is already recorded.
+    /// </summary>
+    /// <param name="studentId">Student user id.</param>
+    /// <param name="courseId">Completed course id.</param>
+    /// <param name="grade">Grade achieved.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCompletedCourse(string studentId, int courseId, string grade, CancellationToken ct)
     {

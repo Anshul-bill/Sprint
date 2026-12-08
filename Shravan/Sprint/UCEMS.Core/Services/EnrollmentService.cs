@@ -9,6 +9,7 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="IEnrollmentService"/>
 public class EnrollmentService : IEnrollmentService
 {
     private readonly ApplicationDbContext _db;
@@ -22,6 +23,7 @@ public class EnrollmentService : IEnrollmentService
 
 
 
+    /// <inheritdoc/>
     public async Task<List<EnrollmentRequest>> GetStudentEnrollmentsAsync(string studentId, CancellationToken ct = default) =>
         await _db.EnrollmentRequests
             .AsNoTracking()
@@ -31,6 +33,7 @@ public class EnrollmentService : IEnrollmentService
             .OrderByDescending(r => r.EnrollmentId)
             .ToListAsync(ct);
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<int>> CreateDraftAsync(string studentId, int batchId, CancellationToken ct = default)
     {
         var batchExists = await _db.CourseBatches.AnyAsync(b => b.BatchId == batchId && b.Course.IsActive, ct);
@@ -61,6 +64,7 @@ public class EnrollmentService : IEnrollmentService
         return ServiceResult<int>.Ok(draft.EnrollmentId, "Draft saved.");
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> UpdateDraftAsync(string studentId, int enrollmentId, int newBatchId, CancellationToken ct = default)
     {
         var draft = await _db.EnrollmentRequests
@@ -74,6 +78,7 @@ public class EnrollmentService : IEnrollmentService
         return ServiceResult.Ok("Draft updated.");
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> DeleteDraftAsync(string studentId, int enrollmentId, CancellationToken ct = default)
     {
         var draft = await _db.EnrollmentRequests
@@ -88,6 +93,7 @@ public class EnrollmentService : IEnrollmentService
     }
 
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<Guid>> SubmitDraftAsync(
         string studentId, int enrollmentId, Stream? evidenceStream, string? evidenceFileName, CancellationToken ct = default)
     {
@@ -142,6 +148,7 @@ public class EnrollmentService : IEnrollmentService
         return ServiceResult<Guid>.Ok(request.SubmissionIdentifier, dispatch.Message);
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> WithdrawAsync(string studentId, int enrollmentId, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
