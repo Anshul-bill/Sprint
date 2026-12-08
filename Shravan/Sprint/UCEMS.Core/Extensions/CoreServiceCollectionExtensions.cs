@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Azure.Identity;
+using Azure.Storage.Blobs;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UCEMS.Core.Data;
@@ -31,11 +33,12 @@ public static class CoreServiceCollectionExtensions
         services.AddScoped<IReportingService, ReportingService>();
 
         // Automatically switches between Local and Azure based on Blob:ServiceUri!
-        // NOTE: Until you add AzureBlobStorageService.cs (Day 4 Azure Guide), both branches can use LocalStubBlobStorageService.
         var useAzureBlob = !string.IsNullOrWhiteSpace(config["Blob:ServiceUri"]);
         if (useAzureBlob)
         {
-           // services.AddScoped<IBlobStorageService, AzureBlobStorageService>(); // Swap from LocalStub once AzureBlobStorageService is added
+            // Managed Identity in Azure, your az/Visual Studio login locally. No storage keys.
+            services.AddSingleton(_ => new BlobServiceClient(new Uri(config["Blob:ServiceUri"]!), new DefaultAzureCredential()));
+            services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
             services.AddScoped<IEnrollmentDispatcher, AzureBlobEnrollmentDispatcher>();
         }
         else
