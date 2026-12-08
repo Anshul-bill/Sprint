@@ -10,6 +10,13 @@ namespace UCEMS.Core.Extensions;
 
 public static class CoreServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the <see cref="ApplicationDbContext"/> and all UCEMS domain services. Shared by the MVC app and the Azure Function.
+    /// Uses Azure Blob dispatch when <c>Blob:ServiceUri</c> is set; otherwise uses local storage with immediate processing.
+    /// </summary>
+    /// <param name="services">The service collection to add to.</param>
+    /// <param name="config">Configuration providing <c>ConnectionStrings:DefaultConnection</c> and the optional <c>Blob:ServiceUri</c>.</param>
+    /// <returns>The same <paramref name="services"/> instance, for chaining.</returns>
     public static IServiceCollection AddUcemsCore(this IServiceCollection services, IConfiguration config)
     {
         services.AddDbContext<ApplicationDbContext>(options =>

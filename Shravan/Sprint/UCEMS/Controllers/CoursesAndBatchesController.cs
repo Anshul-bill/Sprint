@@ -10,6 +10,9 @@ using UCEMS.Web.ViewModels;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Course catalog for all signed-in users, and course and batch setup for Academic Admins.
+/// </summary>
 [Authorize]
 public class CoursesAndBatchesController : Controller
 {
@@ -22,6 +25,12 @@ public class CoursesAndBatchesController : Controller
         _catalog = catalog;
     }
 
+    /// <summary>
+    /// Shows active course batches. For students, also loads their completed courses so the view can show prerequisite status.
+    /// </summary>
+    /// <param name="search">Optional text matched against course code or title.</param>
+    /// <param name="onlyAvailable">When <c>true</c>, shows only batches with seats left.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet]
     public async Task<IActionResult> Index(string? search, bool onlyAvailable = false, CancellationToken ct = default)
     {
@@ -36,6 +45,9 @@ public class CoursesAndBatchesController : Controller
         return View(await _catalog.GetActiveCatalogAsync(search, onlyAvailable, ct));
     }
 
+    /// <summary>
+    /// Shows the combined course and batch setup form.
+    /// </summary>
     [HttpGet, Authorize(Roles = AppRoles.AcademicAdmin)]
     public async Task<IActionResult> Upsert(CancellationToken ct)
     {
@@ -44,6 +56,9 @@ public class CoursesAndBatchesController : Controller
         return View(new CourseBatchUpsertViewModel());
     }
 
+    /// <summary>
+    /// Saves a course and a batch with one schedule slot. An existing course with the same code is reused (and reactivated if needed); otherwise the course is created with the optional prerequisite.
+    /// </summary>
     [HttpPost, Authorize(Roles = AppRoles.AcademicAdmin), ValidateAntiForgeryToken]
     public async Task<IActionResult> Upsert(CourseBatchUpsertViewModel vm, CancellationToken ct)
     {
@@ -115,6 +130,9 @@ public class CoursesAndBatchesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Creates a course with optional prerequisites and returns to the catalog.
+    /// </summary>
     [HttpPost, Authorize(Roles = AppRoles.AcademicAdmin), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Course course, List<int>? prerequisiteIds, CancellationToken ct)
     {
@@ -124,6 +142,9 @@ public class CoursesAndBatchesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Deactivates a course (soft delete) and returns to the catalog.
+    /// </summary>
     [HttpPost, Authorize(Roles = AppRoles.AcademicAdmin), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {

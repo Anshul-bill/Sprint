@@ -6,12 +6,14 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="IEnrollmentEligibilityService"/>
 public class EnrollmentEligibilityService : IEnrollmentEligibilityService
 {
     private readonly ApplicationDbContext _db;
 
     public EnrollmentEligibilityService(ApplicationDbContext db) => _db = db;
 
+    /// <inheritdoc/>
     public async Task<ServiceResult> ValidateEligibilityAsync(
         string studentId, int batchId, int? ignoreEnrollmentId = null, CancellationToken ct = default)
     {

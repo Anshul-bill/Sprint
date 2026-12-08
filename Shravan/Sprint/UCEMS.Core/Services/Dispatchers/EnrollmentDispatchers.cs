@@ -3,7 +3,10 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services.Dispatchers;
 
-// 1. Used locally when Blob:ServiceUri is NOT configured — immediately updates DB so you can test full flow!
+/// <summary>
+/// Local development dispatcher, used when <c>Blob:ServiceUri</c> is not configured.
+/// Saves the JSON locally and processes the request immediately, so the full flow works without Azure.
+/// </summary>
 public class LocalImmediateEnrollmentDispatcher : IEnrollmentDispatcher
 {
     private readonly IBlobStorageService _blob;
@@ -15,6 +18,7 @@ public class LocalImmediateEnrollmentDispatcher : IEnrollmentDispatcher
         _review = review;
     }
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<string>> DispatchAsync(EnrollmentSubmissionBlobDto payload, CancellationToken ct = default)
     {
         var jsonPath = await _blob.UploadSubmissionJsonAsync(payload, ct);
@@ -23,13 +27,17 @@ public class LocalImmediateEnrollmentDispatcher : IEnrollmentDispatcher
     }
 }
 
-// 2. Used in Azure when Blob:ServiceUri IS configured — uploads JSON to Private Blob to trigger Event Grid!
+/// <summary>
+/// Azure dispatcher, used when <c>Blob:ServiceUri</c> is configured. Only uploads the JSON;
+/// Event Grid, the Logic App and the Function process it asynchronously.
+/// </summary>
 public class AzureBlobEnrollmentDispatcher : IEnrollmentDispatcher
 {
     private readonly IBlobStorageService _blob;
 
     public AzureBlobEnrollmentDispatcher(IBlobStorageService blob) => _blob = blob;
 
+    /// <inheritdoc/>
     public async Task<ServiceResult<string>> DispatchAsync(EnrollmentSubmissionBlobDto payload, CancellationToken ct = default)
     {
         var jsonPath = await _blob.UploadSubmissionJsonAsync(payload, ct);

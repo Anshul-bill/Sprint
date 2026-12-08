@@ -8,6 +8,13 @@ namespace UCEMS.Web.Data;
 
 public static class DbSeeder
 {
+    /// <summary>
+    /// Seeds roles, the first Academic Admin and, if no terms exist, the sample term with the CS-101 / CS-210 scenario.
+    /// Safe to run on every startup; existing data is not duplicated.
+    /// </summary>
+    /// <param name="services">Root service provider; a scope is created internally.</param>
+    /// <param name="config">Configuration providing <c>SeedAdmin:Email</c> and <c>SeedAdmin:Password</c>. The admin is skipped if no password is set.</param>
+    /// <exception cref="InvalidOperationException">if <see cref="ApplicationDbContext"/> or Identity services are not registered.</exception>
     public static async Task SeedAsync(IServiceProvider services, IConfiguration config)
     {
         using var scope = services.CreateScope();

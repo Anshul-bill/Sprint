@@ -7,6 +7,9 @@ using UCEMS.Web.ViewModels;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Student enrollment requests. The student id always comes from the signed-in user, never from form input.
+/// </summary>
 [Authorize(Roles = AppRoles.Student)]
 public class EnrollmentsController : Controller
 {
@@ -27,6 +30,9 @@ public class EnrollmentsController : Controller
     // ALWAYS read StudentId from logged-in cookie — NEVER from form input!
     private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
+    /// <summary>
+    /// Lists the signed-in student's requests, newest first.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -34,6 +40,11 @@ public class EnrollmentsController : Controller
         return View(list);
     }
 
+    /// <summary>
+    /// Shows the apply form for a batch with an eligibility preview. Redirects to the catalog if the batch is missing.
+    /// </summary>
+    /// <param name="batchId">Batch selected in the catalog.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet]
     public async Task<IActionResult> Apply(int? batchId, CancellationToken ct)
     {
@@ -58,6 +69,12 @@ public class EnrollmentsController : Controller
         return View(new EnrollmentDraftViewModel { BatchId = batch.BatchId });
     }
 
+    /// <summary>
+    /// Creates a draft, then either stops there or submits it.
+    /// </summary>
+    /// <param name="model">Selected batch and optional evidence file.</param>
+    /// <param name="submitAction"><c>"draft"</c> to only save the draft; any other value submits it.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(EnrollmentDraftViewModel model, string? submitAction = "submit", CancellationToken ct = default)
@@ -84,6 +101,9 @@ public class EnrollmentsController : Controller
         return await Submit(draftRes.Data, model.EvidenceFile, ct);
     }
 
+    /// <summary>
+    /// Creates a draft request without submitting it.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(EnrollmentDraftViewModel model, CancellationToken ct)
@@ -94,6 +114,9 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Deletes one of the student's drafts.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
@@ -103,6 +126,12 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Submits a draft with an optional evidence file and shows the tracking id.
+    /// </summary>
+    /// <param name="id">Draft enrollment id.</param>
+    /// <param name="evidenceFile">Optional evidence file; files over 5 MB are rejected.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(int id, IFormFile? evidenceFile, CancellationToken ct)
@@ -130,6 +159,9 @@ public class EnrollmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Withdraws a request before the term's withdrawal deadline.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(int id, CancellationToken ct)

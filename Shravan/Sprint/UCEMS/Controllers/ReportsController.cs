@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using UCEMS.Core.Constants;
 using UCEMS.Core.Services.Interfaces;
 
+/// <summary>
+/// Academic Admin capacity reports.
+/// </summary>
 [Authorize(Roles = AppRoles.AcademicAdmin)]
 public class ReportsController : Controller
 {
@@ -15,6 +18,11 @@ public class ReportsController : Controller
         _reportingService = reportingService; 
     }
 
+    /// <summary>
+    /// Shows the batch capacity report.
+    /// </summary>
+    /// <param name="termId">Optional term filter; <c>null</c> shows all terms.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet]
     public async Task<IActionResult> Capacity(int? termId, CancellationToken ct)
     {
@@ -23,6 +31,11 @@ public class ReportsController : Controller
         return View(await _reportingService.GetCapacityReportAsync(termId, ct));
     }
 
+    /// <summary>
+    /// Downloads the batch capacity report as a CSV file.
+    /// </summary>
+    /// <param name="termId">Optional term filter; <c>null</c> exports all terms.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpGet]
     public async Task<IActionResult> ExportCsv(int? termId, CancellationToken ct)
     {

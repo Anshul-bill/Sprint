@@ -7,6 +7,9 @@ using UCEMS.Web.ViewModels;
 
 namespace UCEMS.Web.Controllers;
 
+/// <summary>
+/// Handles sign-in, sign-out and student self-registration using ASP.NET Core Identity.
+/// </summary>
 public class AccountController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -18,6 +21,10 @@ public class AccountController : Controller
         _signInManager = signInManager;
     }
 
+    /// <summary>
+    /// Shows the login page, or redirects to the user's dashboard if already signed in.
+    /// </summary>
+    /// <param name="returnUrl">Local URL to return to after sign-in.</param>
     [HttpGet, AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
     {
@@ -28,6 +35,11 @@ public class AccountController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Signs the user in. Unknown and inactive accounts get the same generic error, and 5 failed attempts lock the account. Redirects to <paramref name="returnUrl"/> if it is local; otherwise to the dashboard for the user's role.
+    /// </summary>
+    /// <param name="model">Email, password and remember-me choice.</param>
+    /// <param name="returnUrl">Optional local URL to return to after sign-in.</param>
     [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
@@ -58,6 +70,9 @@ public class AccountController : Controller
         return View(model);
     }
 
+    /// <summary>
+    /// Signs the user out and returns to the login page.
+    /// </summary>
     [HttpPost, Authorize, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
@@ -65,6 +80,9 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Login));
     }
 
+    /// <summary>
+    /// Shows the access denied page with HTTP 403.
+    /// </summary>
     [HttpGet, AllowAnonymous]
     public IActionResult AccessDenied()
     {
@@ -77,6 +95,9 @@ public class AccountController : Controller
             ? RedirectToAction("AdminDashboard", "Home")
             : RedirectToAction("StudentDashboard", "Home");
 
+    /// <summary>
+    /// Shows the student registration form, or redirects to the dashboard if already signed in.
+    /// </summary>
     [HttpGet, AllowAnonymous]
     public IActionResult Register()
     {
@@ -84,6 +105,9 @@ public class AccountController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Creates a student account and signs it in. Email and roll number must be unique, and the Student role is always assigned on the server, never taken from input.
+    /// </summary>
     [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {

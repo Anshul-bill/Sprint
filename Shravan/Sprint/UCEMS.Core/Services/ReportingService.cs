@@ -5,11 +5,13 @@ using UCEMS.Core.Services.Interfaces;
 
 namespace UCEMS.Core.Services;
 
+/// <inheritdoc cref="IReportingService"/>
 public class ReportingService : IReportingService
 {
     private readonly ApplicationDbContext _db;
     public ReportingService(ApplicationDbContext db) => _db = db;
 
+    /// <inheritdoc/>
     public async Task<List<BatchCapacityReportItem>> GetCapacityReportAsync(int? termId = null, CancellationToken ct = default)
     {
         var query = _db.CourseBatches.AsNoTracking();
