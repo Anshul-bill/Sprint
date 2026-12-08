@@ -1,0 +1,71 @@
+﻿@model StudentDashboardViewModel
+@{
+    ViewData["Title"] = "Student Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">Welcome, @Model.FullName</h3>
+        <div class="text-muted small">
+            Roll ID: <strong>@(Model.RollNumber ?? "N/A")</strong>
+            @if (Model.ActiveTerm is not null)
+            {
+                <span class="ms-2">• Registration closes <strong>@Model.ActiveTerm.RegistrationEndDate.ToString("dd MMM yyyy, HH:mm") UTC</strong></span>
+            }
+        </div>
+    </div>
+    <a asp-controller="CoursesAndBatches" asp-action="Index" class="btn-uc-primary text-decoration-none">+ Browse Course Catalog</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="uc-card uc-card-hover">
+            <div class="uc-kpi-label">Confirmed Courses</div>
+            <div class="uc-kpi-value" style="color:#166534;">@Model.ConfirmedCount</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="uc-card uc-card-hover">
+            <div class="uc-kpi-label">Processing / Pending Review</div>
+            <div class="uc-kpi-value" style="color:#B45309;">@Model.ProcessingOrPendingCount</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="uc-card uc-card-hover">
+            <div class="uc-kpi-label">Saved Drafts</div>
+            <div class="uc-kpi-value">@Model.DraftCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="uc-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Enrollment Requests</h5>
+        <a asp-controller="Enrollments" asp-action="Index" class="small text-decoration-none">View All →</a>
+    </div>
+    @if (!Model.RecentRequests.Any())
+    {
+        <div class="text-center py-4 text-muted border rounded bg-light">
+            No enrollment requests yet. Browse the Course Catalog to begin.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="uc-table">
+                <thead><tr><th>Course &amp; Batch</th><th>Submission ID</th><th class="text-center">Status</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.RecentRequests)
+                    {
+                        <tr>
+                            <td><strong>@r.Batch.Course.CourseCode</strong> — @r.Batch.Course.CourseTitle <span class="text-muted small">(@r.Batch.BatchCode)</span></td>
+                            <td class="font-monospace small text-muted">@(r.Status == EnrollmentStatus.Draft ? "--" : r.SubmissionIdentifier.ToString()[..8].ToUpper())</td>
+                            <td class="text-center"><partial name="_StatusBadgePartial" model="r.Status" /></td>
+                            <td class="text-end"><a asp-controller="Enrollments" asp-action="Index" class="btn btn-sm btn-outline-primary">Manage</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

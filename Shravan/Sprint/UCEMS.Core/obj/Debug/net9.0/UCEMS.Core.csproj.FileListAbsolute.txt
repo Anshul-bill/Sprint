@@ -1,0 +1,12 @@
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\bin\Debug\net9.0\UCEMS.Core.deps.json
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\bin\Debug\net9.0\UCEMS.Core.dll
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\bin\Debug\net9.0\UCEMS.Core.pdb
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.csproj.AssemblyReference.cache
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.AssemblyInfoInputs.cache
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.AssemblyInfo.cs
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.csproj.CoreCompileInputs.cache
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.dll
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\refint\UCEMS.Core.dll
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\UCEMS.Core.pdb
+C:\Users\sshrava2\source\repos\SprintProject\Shravan\Sprint\UCEMS.Core\obj\Debug\net9.0\ref\UCEMS.Core.dll

@@ -1,0 +1,22 @@
+@model string
+@switch (Model)
+{
+    case EnrollmentStatus.Confirmed:
+        <span class="uc-badge uc-badge-confirmed">Confirmed</span>
+        break;
+    case EnrollmentStatus.Submitted:
+        <span class="uc-badge uc-badge-processing"><span class="uc-pulse"></span> Processing</span>
+        break;
+    case EnrollmentStatus.PendingReview:
+        <span class="uc-badge uc-badge-pending">Pending Review</span>
+        break;
+    case EnrollmentStatus.Rejected:
+        <span class="uc-badge uc-badge-rejected">Rejected</span>
+        break;
+    case EnrollmentStatus.Withdrawn:
+        <span class="uc-badge uc-badge-withdrawn">Withdrawn</span>
+        break;
+    default:
+        <span class="uc-badge uc-badge-draft">Draft</span>
+        break;
+}

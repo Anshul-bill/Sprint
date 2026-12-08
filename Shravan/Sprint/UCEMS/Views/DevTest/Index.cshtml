@@ -1,0 +1,29 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>UCEMS Backend Smoke Tester (Disposable)</title>
+    <style>
+        body{font-family:Segoe UI,sans-serif;max-width:760px;margin:40px auto;padding:0 16px}
+            button{background:#1E3A8A;color:#fff;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:14px}
+            .log{background:#0F172A;color:#A7F3D0;padding:16px;border-radius:8px;margin-top:16px;font-family:Consolas,monospace;font-size:13px}</style>
+</head>
+<body>
+    <h2>UCEMS Backend Smoke Test (Dev Only)</h2>
+    <p>Click below to test DB, Identity, Prerequisites, CS-210 Last Seat, Idempotency, Local JSON Blob Upload, and Withdrawal.</p>
+    <form asp-controller="DevTest" asp-action="RunBackendSmokeTest" method="post">
+        <button type="submit">Run Full Backend Test</button>
+    </form>
+    @if (ViewBag.Results is List<string> results)
+    {
+        <div class="log">
+            @foreach (var line in results)
+            {
+                <div>@line</div>
+            }
+        </div>
+    }
+</body>
+</html>

@@ -1,0 +1,58 @@
+@model List<BatchCapacityReportItem>
+@{
+    ViewData["Title"] = "Capacity Reports";
+    var terms = ViewBag.Terms as List<AcademicTerm> ?? new();
+    int? selectedTerm = ViewBag.SelectedTermId;
+    var totalCap = Model.Sum(x => x.MaxCapacity);
+    var totalConf = Model.Sum(x => x.ConfirmedCount);
+    var utilPct = totalCap == 0 ? 0 : Math.Round((double)totalConf / totalCap * 100, 1);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="fw-bold mb-0">Batch-Wise Term Capacity Report</h3>
+    <div class="d-flex gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="termId" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">All Terms</option>
+                @foreach (var t in terms)
+                {
+                    <option value="@t.TermId" selected="@(selectedTerm == t.TermId)">@t.TermName</option>
+                }
+            </select>
+        </form>
+        <a asp-action="ExportCsv" asp-route-termId="@selectedTerm" class="btn-uc-primary btn-sm text-decoration-none">Export CSV</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="uc-card"><div class="uc-kpi-label">Total Capacity</div><div class="uc-kpi-value">@totalCap</div></div></div>
+    <div class="col-md-4"><div class="uc-card"><div class="uc-kpi-label">Confirmed Seats</div><div class="uc-kpi-value" style="color:#166534;">@totalConf</div></div></div>
+    <div class="col-md-4"><div class="uc-card"><div class="uc-kpi-label">Overall Utilisation</div><div class="uc-kpi-value" style="color:#1E3A8A;">@utilPct%</div></div></div>
+</div>
+
+<div class="uc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="uc-table">
+            <thead>
+                <tr><th>Course</th><th>Batch</th><th class="text-end">Total</th><th class="text-end">Confirmed</th><th class="text-end">Pending</th><th class="text-end">Available</th><th style="width:170px;">Utilisation %</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><strong>@r.CourseCode</strong> — @r.CourseTitle</td>
+                        <td>@r.BatchCode</td>
+                        <td class="text-end">@r.MaxCapacity</td>
+                        <td class="text-end fw-semibold text-success">@r.ConfirmedCount</td>
+                        <td class="text-end text-warning fw-semibold">@r.PendingCount</td>
+                        <td class="text-end">@r.AvailableSeats</td>
+                        <td>
+                            <div class="small fw-semibold">@r.UtilizationPercent%</div>
+                            <div class="uc-bar-bg"><div class="uc-bar-fill" data-pct="@r.UtilizationPercent" style="width:0%;"></div></div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

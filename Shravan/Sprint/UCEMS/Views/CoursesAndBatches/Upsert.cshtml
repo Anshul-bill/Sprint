@@ -1,0 +1,86 @@
+@model CourseBatchUpsertViewModel
+@{
+    ViewData["Title"] = "Configure Course & Batch";
+    var terms = ViewBag.Terms as List<AcademicTerm> ?? new();
+    var courses = ViewBag.Courses as List<Course> ?? new();
+}
+<div class="uc-card mx-auto" style="max-width:740px;">
+    <h4 class="fw-bold mb-3">Course &amp; Batch Configuration</h4>
+    <form asp-action="Upsert" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+        <h6 class="fw-bold text-primary mb-2">1. Course Details</h6>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label asp-for="CourseCode" class="form-label small fw-semibold"></label>
+                <input asp-for="CourseCode" class="form-control" placeholder="CS-305" />
+            </div>
+            <div class="col-md-8">
+                <label asp-for="CourseTitle" class="form-label small fw-semibold"></label>
+                <input asp-for="CourseTitle" class="form-control" placeholder="Distributed Systems" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Credits" class="form-label small fw-semibold"></label>
+                <input asp-for="Credits" type="number" class="form-control" />
+            </div>
+            <div class="col-md-8">
+                <label asp-for="PrerequisiteCourseId" class="form-label small fw-semibold">Prerequisite Course (Optional)</label>
+                <select asp-for="PrerequisiteCourseId" class="form-select">
+                    <option value="">-- None --</option>
+                    @foreach (var c in courses)
+                    {
+                        <option value="@c.CourseId">@c.CourseCode — @c.CourseTitle</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <h6 class="fw-bold text-primary mb-2">2. Batch, Term &amp; Schedule</h6>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label asp-for="TermId" class="form-label small fw-semibold">Academic Term</label>
+                <select asp-for="TermId" class="form-select">
+                    @foreach (var t in terms)
+                    {
+                        <option value="@t.TermId">@t.TermName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="BatchCode" class="form-label small fw-semibold"></label>
+                <input asp-for="BatchCode" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="MaxCapacity" class="form-label small fw-semibold"></label>
+                <input asp-for="MaxCapacity" type="number" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="InstructorName" class="form-label small fw-semibold"></label>
+                <input asp-for="InstructorName" class="form-control" placeholder="Dr. S. Kumar" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input asp-for="RequiresManualApproval" class="form-check-input" />
+                    <label asp-for="RequiresManualApproval" class="form-check-label small">Requires Manual Admin Review</label>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="DayOfWeek" class="form-label small fw-semibold">Day (0=Sun..6=Sat)</label>
+                <input asp-for="DayOfWeek" type="number" min="0" max="6" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="StartTime" class="form-label small fw-semibold"></label>
+                <input asp-for="StartTime" type="time" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="EndTime" class="form-label small fw-semibold"></label>
+                <input asp-for="EndTime" type="time" class="form-control" />
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn-uc-primary">Save Course &amp; Batch</button>
+        </div>
+    </form>
+</div>

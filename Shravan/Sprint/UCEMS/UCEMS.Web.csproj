@@ -17,4 +17,8 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\UCEMS.Core\UCEMS.Core.csproj" />
+  </ItemGroup>
+
 </Project>

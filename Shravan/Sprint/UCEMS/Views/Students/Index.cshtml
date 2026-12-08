@@ -1,0 +1,42 @@
+@model IList<ApplicationUser>
+@{
+    ViewData["Title"] = "Student Accounts";
+    var courses = ViewBag.AllCourses as List<Course> ?? new();
+}
+<h3 class="fw-bold mb-3">Student Accounts &amp; Prerequisites</h3>
+
+<div class="uc-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="uc-table">
+            <thead><tr><th>Student</th><th>Roll No.</th><th class="text-center">Account</th><th>Add Completed Course</th><th class="text-end">Status Action</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td><strong>@s.FullName</strong><div class="small text-muted">@s.Email</div></td>
+                        <td class="font-monospace small">@(s.StudentRollNumber ?? "--")</td>
+                        <td class="text-center"><span class="uc-badge @(s.IsActive ? "uc-badge-confirmed" : "uc-badge-rejected")">@(s.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>
+                            <form asp-action="AddCompletedCourse" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="studentId" value="@s.Id" />
+                                <select name="courseId" class="form-select form-select-sm" style="max-width:150px;">
+                                    @foreach (var c in courses)
+                                    {
+                                        <option value="@c.CourseId">@c.CourseCode</option>
+                                    }
+                                </select>
+                                <input name="grade" value="A" class="form-control form-control-sm" style="max-width:60px;" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Add</button>
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="ToggleActive" asp-route-id="@s.Id" method="post">
+                                <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(s.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

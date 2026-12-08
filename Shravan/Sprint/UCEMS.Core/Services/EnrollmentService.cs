@@ -1,0 +1,177 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using UCEMS.Core.Constants;
+using UCEMS.Core.Data;
+using UCEMS.Core.DTOs;
+using UCEMS.Core.Entities;
+using UCEMS.Core.Services.Interfaces;
+
+namespace UCEMS.Core.Services;
+
+public class EnrollmentService : IEnrollmentService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IBlobStorageService _blob;
+
+    public EnrollmentService(ApplicationDbContext db, IBlobStorageService blob)
+    {
+        _db = db;
+        _blob = blob;
+    }
+
+    public async Task<List<EnrollmentRequest>> GetStudentEnrollmentsAsync(string studentId, CancellationToken ct = default) =>
+        await _db.EnrollmentRequests
+            .AsNoTracking()
+            .Include(r => r.Batch).ThenInclude(b => b.Course)
+            .Include(r => r.Batch).ThenInclude(b => b.Term)
+            .Where(r => r.StudentId == studentId)
+            .OrderByDescending(r => r.EnrollmentId)
+            .ToListAsync(ct);
+
+    public async Task<ServiceResult<int>> CreateDraftAsync(string studentId, int batchId, CancellationToken ct = default)
+    {
+        var batchExists = await _db.CourseBatches.AnyAsync(b => b.BatchId == batchId && b.Course.IsActive, ct);
+        if (!batchExists) return ServiceResult<int>.Fail("Selected batch does not exist.");
+
+        var draft = new EnrollmentRequest
+        {
+            StudentId = studentId,
+            BatchId = batchId,
+            Status = EnrollmentStatus.Draft,
+            SubmissionIdentifier = Guid.NewGuid()
+        };
+
+        _db.EnrollmentRequests.Add(draft);
+        await _db.SaveChangesAsync(ct);
+
+        _db.EnrollmentHistoryLogs.Add(new EnrollmentHistoryLog
+        {
+            EnrollmentId = draft.EnrollmentId,
+            PreviousStatus = null,
+            NewStatus = EnrollmentStatus.Draft,
+            ChangedByUserId = studentId,
+            Remarks = "Draft created.",
+            ChangedAt = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync(ct);
+
+        return ServiceResult<int>.Ok(draft.EnrollmentId, "Draft saved.");
+    }
+
+    public async Task<ServiceResult> UpdateDraftAsync(string studentId, int enrollmentId, int newBatchId, CancellationToken ct = default)
+    {
+        var draft = await _db.EnrollmentRequests
+            .FirstOrDefaultAsync(r => r.EnrollmentId == enrollmentId && r.StudentId == studentId, ct);
+
+        if (draft is null) return ServiceResult.Fail("Draft not found.");
+        if (draft.Status != EnrollmentStatus.Draft) return ServiceResult.Fail("Only Draft requests can be edited.");
+
+        draft.BatchId = newBatchId;
+        await _db.SaveChangesAsync(ct);
+        return ServiceResult.Ok("Draft updated.");
+    }
+
+    public async Task<ServiceResult> DeleteDraftAsync(string studentId, int enrollmentId, CancellationToken ct = default)
+    {
+        var draft = await _db.EnrollmentRequests
+            .FirstOrDefaultAsync(r => r.EnrollmentId == enrollmentId && r.StudentId == studentId, ct);
+
+        if (draft is null) return ServiceResult.Fail("Draft not found.");
+        if (draft.Status != EnrollmentStatus.Draft) return ServiceResult.Fail("Only Draft requests can be deleted.");
+
+        _db.EnrollmentRequests.Remove(draft);
+        await _db.SaveChangesAsync(ct);
+        return ServiceResult.Ok("Draft deleted.");
+    }
+
+    public async Task<ServiceResult<Guid>> SubmitDraftAsync(
+        string studentId, int enrollmentId, Stream? evidenceStream, string? evidenceFileName, CancellationToken ct = default)
+    {
+        var request = await _db.EnrollmentRequests
+            .Include(r => r.Batch).ThenInclude(b => b.Term)
+            .FirstOrDefaultAsync(r => r.EnrollmentId == enrollmentId && r.StudentId == studentId, ct);
+
+        if (request is null) return ServiceResult<Guid>.Fail("Enrollment draft not found.");
+        if (request.Status != EnrollmentStatus.Draft) return ServiceResult<Guid>.Fail("Only Draft requests can be submitted.");
+
+        var nowUtc = DateTime.UtcNow;
+        if (nowUtc < request.Batch.Term.RegistrationStartDate || nowUtc > request.Batch.Term.RegistrationEndDate)
+            return ServiceResult<Guid>.Fail("Registration window is closed.");
+
+        // Step 1: Upload optional evidence FIRST (so Event Grid doesn't fire prematurely)
+        if (evidenceStream is not null && !string.IsNullOrWhiteSpace(evidenceFileName))
+        {
+            request.EvidenceBlobUrl = await _blob.UploadEvidenceAsync(
+                request.SubmissionIdentifier, evidenceFileName, evidenceStream, ct);
+        }
+
+        // Step 2: Persist Submitted status & UTC timestamp BEFORE publishing JSON
+        request.Status = EnrollmentStatus.Submitted;
+        request.SubmittedAt = nowUtc;
+
+        _db.EnrollmentHistoryLogs.Add(new EnrollmentHistoryLog
+        {
+            EnrollmentId = request.EnrollmentId,
+            PreviousStatus = EnrollmentStatus.Draft,
+            NewStatus = EnrollmentStatus.Submitted,
+            ChangedByUserId = studentId,
+            Remarks = "Submitted for processing.",
+            ChangedAt = nowUtc
+        });
+        await _db.SaveChangesAsync(ct);
+
+        // Step 3: Upload request JSON (in Azure, this triggers Event Grid -> Logic App -> Function)
+        var dto = new EnrollmentSubmissionBlobDto
+        {
+            SubmissionIdentifier = request.SubmissionIdentifier,
+            EnrollmentId = request.EnrollmentId,
+            StudentId = request.StudentId,
+            BatchId = request.BatchId,
+            SubmittedAt = nowUtc,
+            EvidenceBlobPath = request.EvidenceBlobUrl
+        };
+
+        request.JsonBlobUrl = await _blob.UploadSubmissionJsonAsync(dto, ct);
+        await _db.SaveChangesAsync(ct);
+
+        return ServiceResult<Guid>.Ok(request.SubmissionIdentifier, "Enrollment submitted.");
+    }
+
+    public async Task<ServiceResult> WithdrawAsync(string studentId, int enrollmentId, CancellationToken ct = default)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var request = await _db.EnrollmentRequests
+            .Include(r => r.Batch).ThenInclude(b => b.Term)
+            .FirstOrDefaultAsync(r => r.EnrollmentId == enrollmentId && r.StudentId == studentId, ct);
+
+        if (request is null) return ServiceResult.Fail("Enrollment not found.");
+        if (request.Status == EnrollmentStatus.Withdrawn || request.Status == EnrollmentStatus.Rejected)
+            return ServiceResult.Fail("Request cannot be withdrawn.");
+
+        if (DateTime.UtcNow > request.Batch.Term.WithdrawalDeadline)
+            return ServiceResult.Fail("Withdrawal deadline has passed.");
+
+        var prevStatus = request.Status;
+
+        // Release seat ONLY if previously Confirmed
+        if (prevStatus == EnrollmentStatus.Confirmed && request.Batch.EnrolledCount > 0)
+            request.Batch.EnrolledCount -= 1;
+
+        request.Status = EnrollmentStatus.Withdrawn;
+        request.DecisionReason = "Withdrawn by student before deadline.";
+
+        _db.EnrollmentHistoryLogs.Add(new EnrollmentHistoryLog
+        {
+            EnrollmentId = request.EnrollmentId,
+            PreviousStatus = prevStatus,
+            NewStatus = EnrollmentStatus.Withdrawn,
+            ChangedByUserId = studentId,
+            Remarks = request.DecisionReason,
+            ChangedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return ServiceResult.Ok("Enrollment withdrawn.");
+    }
+}

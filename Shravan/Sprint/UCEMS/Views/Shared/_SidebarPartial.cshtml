@@ -1,0 +1,40 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string c, string? a = null) =>
+        ctrl.Equals(c, StringComparison.OrdinalIgnoreCase) && (a == null || act.Equals(a, StringComparison.OrdinalIgnoreCase))
+            ? "active" : "";
+}
+<aside class="uc-sidebar">
+    <a class="uc-brand" asp-controller="Home" asp-action="Index">
+        <span class="uc-monogram">UE</span>
+        <span class="uc-brand-text">
+            <strong>University Portal</strong>
+            <small>Enrollment Management</small>
+        </span>
+    </a>
+
+    <nav class="flex-grow-1">
+        @if (User.IsInRole(AppRoles.AcademicAdmin))
+        {
+            <a class="uc-nav-link @Active("Home", "AdminDashboard")" asp-controller="Home" asp-action="AdminDashboard">Admin Overview</a>
+            <a class="uc-nav-link @Active("CoursesAndBatches")" asp-controller="CoursesAndBatches" asp-action="Index">Courses &amp; Batches</a>
+            <a class="uc-nav-link @Active("EnrollmentReview")" asp-controller="EnrollmentReview" asp-action="Index">Enrollment Review</a>
+            <a class="uc-nav-link @Active("Students")" asp-controller="Students" asp-action="Index">Student Accounts</a>
+            <a class="uc-nav-link @Active("Reports")" asp-controller="Reports" asp-action="Capacity">Capacity Reports</a>
+        }
+        else if (User.IsInRole(AppRoles.Student))
+        {
+            <a class="uc-nav-link @Active("Home", "StudentDashboard")" asp-controller="Home" asp-action="StudentDashboard">Dashboard</a>
+            <a class="uc-nav-link @Active("CoursesAndBatches")" asp-controller="CoursesAndBatches" asp-action="Index">Course Catalog</a>
+            <a class="uc-nav-link @Active("Enrollments")" asp-controller="Enrollments" asp-action="Index">My Enrollments</a>
+        }
+    </nav>
+
+    <div class="pt-3 border-top">
+        <!-- Logout MUST be a POST form with Anti-Forgery Token (Section 4.7 & 4.8) -->
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Sign Out</button>
+        </form>
+    </div>
+</aside>

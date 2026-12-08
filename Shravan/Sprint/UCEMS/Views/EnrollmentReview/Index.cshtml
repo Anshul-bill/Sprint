@@ -1,0 +1,92 @@
+@model List<EnrollmentRequest>
+@{ ViewData["Title"] = "Enrollment Review Queue"; }
+
+<h3 class="fw-bold mb-3">Pending Enrollment Reviews (@Model.Count)</h3>
+
+<div class="uc-card p-0 overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="p-5 text-center text-muted">No pending enrollment requests awaiting manual review.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="uc-table">
+                <thead>
+                    <tr><th>Student</th><th>Course / Batch</th><th>Seats Left</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var left = Math.Max(0, r.Batch.MaxCapacity - r.Batch.EnrolledCount);
+                        <tr>
+                            <td><strong>@r.Student.FullName</strong><div class="small text-muted">@r.Student.Email</div></td>
+                            <td><strong>@r.Batch.Course.CourseCode</strong> (@r.Batch.BatchCode)</td>
+                            <td><span class="badge @(left > 0 ? "bg-success" : "bg-danger")">@left left</span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn-uc-primary btn-sm"
+                                        data-bs-toggle="modal" data-bs-target="#reviewModal"
+                                        data-id="@r.EnrollmentId"
+                                        data-student="@r.Student.FullName"
+                                        data-course="@r.Batch.Course.CourseCode (@r.Batch.BatchCode)"
+                                        data-left="@left"
+                                        onclick="openReviewModal(this)">
+                                    Review
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Decision Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="revTitle">Enrollment Review</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3" id="revMeta"></p>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Decision / Rejection Reason (Mandatory for Reject)</label>
+                    <textarea id="revReasonInput" class="form-control" rows="3" placeholder="Enter remarks or rejection reason..."></textarea>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <form asp-action="Reject" method="post" onsubmit="return syncReason('rejReason', true);">
+                        <input type="hidden" name="EnrollmentId" id="rejId" />
+                        <input type="hidden" name="Reason" id="rejReason" />
+                        <button type="submit" class="btn btn-outline-danger">Reject Request</button>
+                    </form>
+                    <form asp-action="Confirm" method="post" onsubmit="return syncReason('confReason', false);">
+                        <input type="hidden" name="EnrollmentId" id="confId" />
+                        <input type="hidden" name="Reason" id="confReason" />
+                        <button type="submit" class="btn-uc-success">Confirm Seat</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function openReviewModal(btn) {
+    document.getElementById('revTitle').textContent = 'Review — ' + btn.dataset.student;
+    document.getElementById('revMeta').textContent = btn.dataset.course + ' • ' + btn.dataset.left + ' seat(s) remaining (atomic check on confirm).';
+    document.getElementById('rejId').value = btn.dataset.id;
+    document.getElementById('confId').value = btn.dataset.id;
+    document.getElementById('revReasonInput').value = '';
+}
+function syncReason(targetId, required) {
+    const val = document.getElementById('revReasonInput').value.trim();
+    if (required && !val) { alert('Please enter a rejection reason.'); return false; }
+    document.getElementById(targetId).value = val;
+    return true;
+}
+</script>
+}

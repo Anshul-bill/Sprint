@@ -1,0 +1,76 @@
+﻿@model List<EnrollmentRequest>
+@{
+    ViewData["Title"] = "My Enrollments";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">My Enrollments &amp; Live Tracking</h3>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">↻ Refresh Status</a>
+        <a asp-controller="CoursesAndBatches" asp-action="Index" class="btn-uc-primary btn-sm text-decoration-none">+ New Request</a>
+    </div>
+</div>
+
+<div class="uc-card p-0 overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="p-5 text-center text-muted">
+            No enrollment requests found. Browse the Course Catalog to begin.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="uc-table">
+                <thead>
+                    <tr>
+                        <th>Course &amp; Batch</th>
+                        <th>Submission ID</th>
+                        <th>Submitted (UTC)</th>
+                        <th class="text-center">Live Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var canWithdraw = (r.Status == EnrollmentStatus.Confirmed || r.Status == EnrollmentStatus.PendingReview)
+                        && DateTime.UtcNow <= r.Batch.Term.WithdrawalDeadline;
+                        <tr>
+                            <td>
+                                <strong>@r.Batch.Course.CourseCode:</strong> @r.Batch.Course.CourseTitle
+                                <div class="small text-muted">Batch @r.Batch.BatchCode • @r.Batch.Term.TermName</div>
+                                @if (!string.IsNullOrWhiteSpace(r.DecisionReason))
+                                {
+                                    <div class="small mt-1 @(r.Status == EnrollmentStatus.Rejected ? "text-danger fw-medium" : "text-muted")">
+                                        @r.DecisionReason
+                                    </div>
+                                }
+                            </td>
+                            <td class="font-monospace small">@(r.Status == EnrollmentStatus.Draft ? "--" : r.SubmissionIdentifier.ToString()[..8].ToUpper())</td>
+                            <td class="small text-muted">@(r.SubmittedAt?.ToString("dd MMM yyyy, HH:mm") ?? "--")</td>
+                            <td class="text-center"><partial name="_StatusBadgePartial" model="r.Status" /></td>
+                            <td class="text-end">
+                                @if (r.Status == EnrollmentStatus.Draft)
+                                {
+                                    <form asp-action="Submit" asp-route-id="@r.EnrollmentId" method="post" class="d-inline">
+                                        <button type="submit" class="btn-uc-primary btn-sm">Submit</button>
+                                    </form>
+                                    <form asp-action="Delete" asp-route-id="@r.EnrollmentId" method="post" class="d-inline" onsubmit="return confirm('Delete this draft?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                }
+                                else if (canWithdraw)
+                                {
+                                    <form asp-action="Withdraw" asp-route-id="@r.EnrollmentId" method="post" class="d-inline" onsubmit="return confirm('Withdraw from this course? Confirmed seats will be released.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

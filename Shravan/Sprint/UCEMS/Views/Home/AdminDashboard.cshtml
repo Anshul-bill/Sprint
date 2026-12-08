@@ -1,0 +1,33 @@
+﻿@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Overview";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h3 class="fw-bold mb-0">Academic Administration Overview</h3>
+    <a asp-controller="CoursesAndBatches" asp-action="Upsert" class="btn-uc-primary text-decoration-none">+ Add Course &amp; Batch</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="uc-card uc-card-hover"><div class="uc-kpi-label">Active Batches</div><div class="uc-kpi-value">@Model.ActiveBatchesCount</div></div></div>
+    <div class="col-md-3"><div class="uc-card uc-card-hover"><div class="uc-kpi-label">Pending Reviews</div><div class="uc-kpi-value" style="color:#B45309;">@Model.PendingReviewsCount</div></div></div>
+    <div class="col-md-3"><div class="uc-card uc-card-hover"><div class="uc-kpi-label">Confirmed Seats</div><div class="uc-kpi-value" style="color:#166534;">@Model.ConfirmedSeatsCount</div></div></div>
+    <div class="col-md-3"><div class="uc-card uc-card-hover"><div class="uc-kpi-label">Overall Fill</div><div class="uc-kpi-value" style="color:#1E3A8A;">@Model.OverallFillPercent%</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="uc-card uc-card-hover">
+            <h5 class="fw-bold">Enrollment Review Queue</h5>
+            <p class="text-muted small">Inspect student eligibility, prerequisites, schedule clashes, and allocate seats atomically.</p>
+            <a asp-controller="EnrollmentReview" asp-action="Index" class="btn-uc-primary text-decoration-none">Open Review Queue →</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="uc-card uc-card-hover">
+            <h5 class="fw-bold">Term Capacity Reports</h5>
+            <p class="text-muted small">Monitor batch-wise seat utilisation across terms and export CSV reports.</p>
+            <a asp-controller="Reports" asp-action="Capacity" class="btn btn-outline-primary">View Capacity Reports →</a>
+        </div>
+    </div>
+</div>

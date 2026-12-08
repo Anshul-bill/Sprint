@@ -1,32 +1,71 @@
-using System.Diagnostics;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using UCEMS.Models;
+using Microsoft.EntityFrameworkCore;
+using UCEMS.Core.Constants;
+using UCEMS.Core.Data;
+using UCEMS.Core.Services.Interfaces;
+using UCEMS.Web.ViewModels;
 
-namespace UCEMS.Controllers
+namespace UCEMS.Web.Controllers;
+
+[Authorize]
+public class HomeController : Controller
 {
-    public class HomeController : Controller
+    private readonly ApplicationDbContext _db;
+    private readonly IEnrollmentService _enrollments;
+
+    public HomeController(ApplicationDbContext db, IEnrollmentService enrollments)
     {
-        private readonly ILogger<HomeController> _logger;
-
-        public HomeController(ILogger<HomeController> logger)
-        {
-            _logger = logger;
-        }
-
-        public IActionResult Index()
-        {
-            return View();
-        }
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+        _db = db;
+        _enrollments = enrollments;
     }
+
+    public IActionResult Index() =>
+        User.IsInRole(AppRoles.AcademicAdmin)
+            ? RedirectToAction(nameof(AdminDashboard))
+            : RedirectToAction(nameof(StudentDashboard));
+
+    [Authorize(Roles = AppRoles.Student)]
+    public async Task<IActionResult> StudentDashboard(CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var user = await _db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
+        var activeTerm = await _db.AcademicTerms.AsNoTracking().FirstOrDefaultAsync(t => t.IsActive, ct);
+        var list = await _enrollments.GetStudentEnrollmentsAsync(userId, ct);
+
+        var vm = new StudentDashboardViewModel
+        {
+            FullName = user.FullName,
+            RollNumber = user.StudentRollNumber,
+            ActiveTerm = activeTerm,
+            ConfirmedCount = list.Count(r => r.Status == EnrollmentStatus.Confirmed),
+            ProcessingOrPendingCount = list.Count(r => r.Status == EnrollmentStatus.Submitted || r.Status == EnrollmentStatus.PendingReview),
+            DraftCount = list.Count(r => r.Status == EnrollmentStatus.Draft),
+            RecentRequests = list.Take(6).ToList()
+        };
+        return View(vm);
+    }
+
+    [Authorize(Roles = AppRoles.AcademicAdmin)]
+    public async Task<IActionResult> AdminDashboard(CancellationToken ct)
+    {
+        var activeTerm = await _db.AcademicTerms.AsNoTracking().FirstOrDefaultAsync(t => t.IsActive, ct);
+        var batches = await _db.CourseBatches.AsNoTracking().Where(b => b.Course.IsActive).ToListAsync(ct);
+        var pending = await _db.EnrollmentRequests.AsNoTracking().CountAsync(r => r.Status == EnrollmentStatus.PendingReview, ct);
+
+        var vm = new AdminDashboardViewModel
+        {
+            ActiveTerm = activeTerm,
+            ActiveBatchesCount = batches.Count,
+            PendingReviewsCount = pending,
+            ConfirmedSeatsCount = batches.Sum(b => b.EnrolledCount),
+            TotalCapacity = batches.Sum(b => b.MaxCapacity)
+        };
+        return View(vm);
+    }
+
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error() => View();
 }
